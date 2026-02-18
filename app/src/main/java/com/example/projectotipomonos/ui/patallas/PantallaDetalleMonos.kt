@@ -38,53 +38,104 @@ import com.example.projectotipomonos.R
 import com.example.projectotipomonos.data.RepositorioMonos
 
 @Composable
-fun PantallaDetalleMonos (navController: NavController,id:Int){
-    //creamos variable mono  donde almacenar el objeto mono que se tiene que cargar segun el id que recibimos
-    //el mono está en el fichero de datos en un objeto mono en el objeto JaulaMonos
-    val mono = RepositorioMonos.getMonoById(id)?:return
-    var offset by remember { mutableStateOf(Offset.Zero)}
+fun PantallaDetalleMonos(navController: NavController, id: Int) {
+    val mono = RepositorioMonos.getMonoById(id) ?: return
+
+    // Estados para la transformación
+    var offset by remember { mutableStateOf(Offset.Zero) }
+    var scale by remember { mutableStateOf(1f) } // Estado para el zoom
+
     var colorFondo by remember { mutableStateOf(Color.White) }
-    Column (Modifier.fillMaxSize().padding(8.dp).background(colorFondo)){
-        Button(onClick={navController.popBackStack()},
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .padding(8.dp)
+            .background(colorFondo)
+    ) {
+        Button(
+            onClick = { navController.popBackStack() },
             Modifier.align(Alignment.Start)
-        ){
+        ) {
             Text("Volver")
         }
+
         Spacer(Modifier.height(12.dp))
-        Text(mono.nombre,
+
+        Text(
+            mono.nombre,
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.align (Alignment.CenterHorizontally))
-        Spacer(modifier = Modifier.height(12.dp))
-        Box(modifier = Modifier.fillMaxWidth()
-                                .height(300.dp)
-                                .pointerInput(Unit){
-            detectTransformGestures {_,pan,zoom,rotationDelta -> offset+=pan}
-        },contentAlignment = Alignment.Center){
-            if (mono.ImagenUri!=null){
-                Image(rememberAsyncImagePainter(mono.ImagenUri),
-                    contentDescription = mono.nombre,
-                    Modifier.graphicsLayer(translationX = offset.x, translationY = offset.y))
-            }else{
-                Image(painter = painterResource(id = mono.Imagen?:R.drawable.drill),
-                contentDescription = mono.nombre,
-                Modifier.graphicsLayer(translationX = offset.x, translationY = offset.y)
-            )
-            }
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        )
 
-        }
-        Spacer(Modifier.height(16.dp))
-        Text(text = mono.descripcion, style = MaterialTheme.typography.bodyLarge)
-        Spacer(modifier = Modifier.height(24.dp))
-        Button(onClick = {
-            colorFondo = Color(
-                red = Math.random().toFloat(),
-                green = Math.random().toFloat(),
-                blue = Math.random().toFloat(),
-                alpha = 1f
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(400.dp) // Aumentado un poco para mejor visualización
+                .pointerInput(Unit) {
+                    // Detectar doble toque para resetear zoom y posición
+                    detectTapGestures(
+                        onDoubleTap = {
+                            scale = 1f
+                            offset = Offset.Zero
+                        }
+                    )
+                }
+                .pointerInput(Unit) {
+                    // Detectar zoom (pinza) y desplazamiento (pan)
+                    detectTransformGestures { _, pan, zoom, _ ->
+                        scale = (scale * zoom).coerceIn(1f, 5f) // Limita el zoom entre 1x y 5x
+                        offset += pan
+                    }
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            val modifierGrafico = Modifier.graphicsLayer(
+                scaleX = scale,
+                scaleY = scale,
+                translationX = offset.x,
+                translationY = offset.y
             )
-        }) {
-            Text(text = "cambiar color de fondo")
+            if (mono.ImagenUri != null) {
+                Image(
+                    painter = rememberAsyncImagePainter(mono.ImagenUri),
+                    contentDescription = mono.nombre,
+                    modifier = modifierGrafico
+                )
+            } else {
+                Image(
+                    painter = painterResource(id = mono.Imagen ?: R.drawable.drill),
+                    contentDescription = mono.nombre,
+                    modifier = modifierGrafico
+                )
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        Text(
+            text = mono.descripcion,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(horizontal = 8.dp)
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Button(
+            onClick = {
+                colorFondo = Color(
+                    red = (0..100).random() / 100f,
+                    green = (0..100).random() / 100f,
+                    blue = (0..100).random() / 100f,
+                    alpha = 1f
+                )
+            },
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        ) {
+            Text(text = "Cambiar color de fondo")
         }
     }
 }
